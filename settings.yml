@@ -1,0 +1,27 @@
+# Topler's own SearXNG settings. Everything not listed here uses SearXNG's defaults.
+use_default_settings: true
+
+general:
+  instance_name: "Topler"
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  formats:
+    - html
+    - json
+
+server:
+  # Real key comes from the SEARXNG_SECRET environment variable on the host.
+  secret_key: "ultrasecretkey"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+  default_http_headers:
+    X-Content-Type-Options: nosniff
+    X-Download-Options: noopen
+    X-Robots-Tag: noindex, nofollow
+    Referrer-Policy: no-referrer
+    # Lets the Topler page (topler.vercel.app) read results straight from this server.
+    Access-Control-Allow-Origin: "*"
