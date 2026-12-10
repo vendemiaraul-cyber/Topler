@@ -3,6 +3,8 @@ use_default_settings: true
 
 general:
   instance_name: "Topler"
+  # Wikipedia, Wikidata and OpenStreetMap need a contact address for their usage policies.
+  contact_url: "https://github.com/vendemiaraul-cyber/Topler"
 
 search:
   safe_search: 0
