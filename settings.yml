@@ -27,3 +27,8 @@ server:
     Referrer-Policy: no-referrer
     # Lets the Topler page (topler.vercel.app) read results straight from this server.
     Access-Control-Allow-Origin: "*"
+
+# The free Render server is slow, so give search engines more time to answer.
+outgoing:
+  request_timeout: 6.0
+  max_request_timeout: 12.0
