@@ -75,6 +75,8 @@ dialog select,dialog input{width:100%;font-size:16px;padding:12px;border-radius:
 .row button{min-height:44px;padding:0 18px;border-radius:22px;border:0;cursor:pointer;background:#e9e4dc}
 .row .go{background:var(--sun);color:#fff;font-weight:800}
 dialog .lapstat{margin:6px 0 0;font-size:13px;color:#555}
+.pairrow{display:flex;gap:8px}.pairrow input{flex:1;min-width:0}
+.pairrow button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:0;background:#e9e4dc;cursor:pointer}
 
 /* tux corner button */
 .tux{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:5;width:44px;height:44px;border:0;border-radius:50%;
@@ -166,7 +168,7 @@ footer{background:linear-gradient(#09112800,var(--deep) 45%)}
   <label for="inst">Fallback SearXNG site</label>
   <select id="inst"></select>
   <label for="pair">Laptop pairing code (optional)</label>
-  <input id="pair" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="topler-…:…">
+  <div class="pairrow"><input id="pair" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="topler-…:…"><button type="button" id="copyPair">Copy code</button></div>
   <p class="lapstat" id="lapstat"></p>
   <label for="keep">Recent searches</label>
   <select id="keep"><option value="1">Remember on this device</option><option value="0">Don't remember</option></select>
@@ -400,6 +402,20 @@ $("#save").addEventListener("click",()=>{
 $("#clear").addEventListener("click",()=>{store.set("recent",[]);drawRecent()});
 $("#tuxBtn").addEventListener("click",()=>$("#about").showModal());
 $("#aboutClose").addEventListener("click",()=>$("#about").close());
+
+$("#copyPair").addEventListener("click",async()=>{
+  const b=$("#copyPair"),v=$("#pair").value.trim(); if(!v)return;
+  try{await navigator.clipboard.writeText(v);b.textContent="Copied"}catch(e){$("#pair").select();b.textContent="Select + copy"}
+  setTimeout(()=>{b.textContent="Copy code"},2000);
+});
+// Pairing link from the laptop's QR code: https://topler.vercel.app/#pair=topic:key
+// The code stays in the # part, which never leaves the phone.
+const pairLink=location.hash.match(/^#pair=([\w-]+:[A-Za-z0-9]{16,})$/);
+if(pairLink){
+  history.replaceState(null,"",location.pathname+location.search);
+  store.set("pair",pairLink[1]); lap=null;
+  setTimeout(()=>{$("#openSet").click()},300);
+}
 
 drawRecent(); fromURL(); laptop();
 }
