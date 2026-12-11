@@ -15,7 +15,8 @@ if command -v sudo >/dev/null; then ROOT="sudo sh -c"
 elif command -v doas >/dev/null; then ROOT="doas sh -c"
 else ROOT="su root -c"; fi
 
-# 1. Packages + keep running with the lid closed (root)
+# 1. Packages + keep running with the lid closed (root). Skip with TOPLER_SKIP_ROOT=1 if done by hand.
+if [ "${TOPLER_SKIP_ROOT:-0}" != "1" ]; then
 say "Installing node, cloudflared and curl (asks for the root password)..."
 ${ROOT} '
   pkg install -y node cloudflared curl >/dev/null && echo "==> Packages installed"
@@ -25,7 +26,8 @@ ${ROOT} '
     && sed -i "" "s/^hw.acpi.lid_switch_state=.*/hw.acpi.lid_switch_state=NONE/" /etc/sysctl.conf \
     || echo "hw.acpi.lid_switch_state=NONE" >> /etc/sysctl.conf
   echo "==> Closing the lid no longer puts the laptop to sleep"
-' || { warn "The root part failed. Check the root password and your internet."; exit 1; }
+' || { warn "The root part failed. Do it by hand as root, then rerun with TOPLER_SKIP_ROOT=1 (see laptop/README.md)."; exit 1; }
+fi
 command -v node >/dev/null && command -v cloudflared >/dev/null || { warn "node or cloudflared is missing."; exit 1; }
 
 # 2. Program files

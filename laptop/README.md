@@ -8,6 +8,13 @@ Cloudflare quick tunnel. Your phone's browser draws the page as usual.
 
     fetch -o - https://raw.githubusercontent.com/vendemiaraul-cyber/Topler/main/laptop/install.sh | sh
 
+If the root step fails (for example your user can't use `su`), do it as root:
+
+    pkg install -y node cloudflared curl
+    sysctl hw.acpi.lid_switch_state=NONE && echo hw.acpi.lid_switch_state=NONE >> /etc/sysctl.conf
+
+then run the installer as your user with `TOPLER_SKIP_ROOT=1`.
+
 It installs `node`, `cloudflared` and `curl`, keeps the laptop awake with the lid closed,
 starts everything at boot, and prints a pairing code. Paste that code in Topler > Settings.
 
