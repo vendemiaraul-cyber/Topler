@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Topler</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Topler: private search powered by SearXNG.">
+<meta name="theme-color" content="#0f1a3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Topler">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0f1a3d;--deep:#091128;--sun:#ff7a1a;--glow:#ffb347;--paper:#fff8ee;--mist:#aab3cf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 110%,#3a2a4a 0%,var(--night) 55%,var(--deep) 100%);color:var(--paper);
+  font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--glow);outline-offset:3px}
+
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px 96px;gap:28px}
+.sun{width:min(220px,52vw);aspect-ratio:2/1.15;position:relative;overflow:hidden}
+.sun::before{content:"";position:absolute;left:50%;top:18%;width:100%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle at 50% 45%,var(--glow),var(--sun) 70%)}
+.sun span{position:absolute;inset:auto 0 0 0;text-align:center;font:800 clamp(44px,12vw,64px)/1 Figtree,sans-serif;letter-spacing:-.02em;color:var(--paper);
+  text-shadow:0 2px 0 #0003;padding-bottom:6px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+form{width:min(620px,100%)}
+.box{display:flex;align-items:center;gap:6px;background:var(--paper);color:#1a1a2e;border-radius:28px;padding:6px 6px 6px 20px;box-shadow:0 10px 40px #0007}
+.box input{flex:1;border:0;background:none;outline:none;font-size:17px;padding:12px 0;color:#1a1a2e}
+.box button{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--sun);color:#fff;cursor:pointer;display:grid;place-items:center}
+.box button svg{width:22px;height:22px}
+.cats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.cats button{border:1px solid #ffffff33;background:#ffffff10;border-radius:20px;padding:9px 16px;min-height:44px;cursor:pointer}
+.cats button[aria-pressed=true]{background:var(--paper);color:var(--night);border-color:var(--paper);font-weight:800}
+
+.recent{width:min(620px,100%);display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.recent a{color:var(--mist);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:16px;background:#ffffff0c}
+.recent a:hover{color:var(--paper)}
+
+footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));font-size:13px;color:var(--mist)}
+footer button{background:none;border:0;color:var(--mist);min-height:44px;padding:0 4px;cursor:pointer;text-decoration:underline}
+
+/* loader */
+#load{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--deep);opacity:0;pointer-events:none;transition:opacity .2s}
+#load.on{opacity:1;pointer-events:auto}
+.rise{width:140px;height:80px;margin:0 auto;position:relative;overflow:hidden;border-bottom:3px solid #ffffff22}
+.rise::before{content:"";position:absolute;left:50%;width:110px;height:110px;margin-left:-55px;border-radius:50%;top:100%;
+  background:radial-gradient(circle at 50% 40%,var(--glow),var(--sun) 70%)}
+#load.on .rise::before{animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rise{to{top:22%}}
+.lt{margin-top:18px;text-align:center;font-weight:800;letter-spacing:.02em}
+.ljump{display:block;margin:22px auto 0;width:max-content;max-width:86vw;padding:12px 20px;min-height:44px;border-radius:22px;border:1px solid #ffffff33;background:#ffffff10;color:var(--glow);text-decoration:none;font-size:15px;text-align:center}
+.ljump[hidden]{display:none}
+.lq{color:var(--mist);font-size:14px;text-align:center;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* settings */
+dialog{border:0;border-radius:20px;padding:24px;width:min(420px,92vw);background:var(--paper);color:#1a1a2e}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 6px;font-size:22px}
+dialog p{margin:0 0 16px;color:#555;font-size:14px}
+dialog label{display:block;font-weight:800;margin:14px 0 6px}
+dialog select,dialog input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid #ccc;background:#fff;color:#1a1a2e}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.row button{min-height:44px;padding:0 18px;border-radius:22px;border:0;cursor:pointer;background:#e9e4dc}
+.row .go{background:var(--sun);color:#fff;font-weight:800}
+dialog .lapstat{margin:6px 0 0;font-size:13px;color:#555}
+
+/* tux corner button */
+.tux{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:5;width:44px;height:44px;border:0;border-radius:50%;
+  background:#ffffff14;padding:4px;cursor:pointer;display:grid;place-items:center;transition:transform .2s}
+.tux:hover,.tux:active{transform:rotate(-10deg) scale(1.08)}
+.tux img{width:30px;height:auto;display:block}
+.back{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:5;width:44px;height:44px;border:0;border-radius:50%;
+  background:#ffffff14;color:var(--paper);cursor:pointer;display:none;place-items:center}
+.back svg{width:22px;height:22px}
+body.res .back{display:grid}
+.about li{margin:6px 0;font-size:14px;color:#333}
+.about ul{padding-left:18px;margin:0}
+
+/* results */
+body.res main{justify-content:flex-start;padding-top:20px;gap:14px}
+body.res .sun{width:120px;cursor:pointer}
+body.res .sun span{font-size:30px;padding-bottom:3px}
+body.res .recent{display:none}
+#results{width:min(720px,100%);display:none}
+body.res #results{display:block}
+.src{font-size:12px;color:var(--mist);text-align:center;margin:0 0 12px}
+.r{display:block;padding:14px 16px;margin:0 0 10px;border-radius:16px;background:#ffffff0d;color:var(--paper);text-decoration:none}
+.r:hover,.r:focus-visible{background:#ffffff1a}
+.r .d{font-size:13px;color:var(--mist);overflow-wrap:anywhere}
+.r h3{margin:2px 0 4px;font-size:17px;line-height:1.3;color:#ffd2a6}
+.r p{margin:0;font-size:15px;color:#dfe3f0;overflow-wrap:anywhere}
+.r.t{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px;align-items:start}
+.r.t img{width:96px;height:72px;object-fit:cover;border-radius:10px;background:#ffffff14}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.grid a{display:block;border-radius:12px;overflow:hidden;background:#ffffff10;aspect-ratio:1}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.more{display:block;margin:16px auto 90px;min-height:44px;padding:0 22px;border-radius:22px;border:1px solid #ffffff33;background:#ffffff10;cursor:pointer}
+.msg{text-align:center;color:var(--mist);padding:24px 8px 90px}
+.msg a{color:var(--glow)}
+footer{background:linear-gradient(#09112800,var(--deep) 45%)}
+
+/* site viewer */
+#view{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;background:var(--deep)}
+#view.on{display:flex}
+.vbar{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:var(--night);border-bottom:1px solid #ffffff1f}
+.vbar button,.vbar a{flex:none;min-height:44px;border:0;border-radius:22px;padding:0 14px;display:flex;align-items:center;gap:4px;font-weight:800;text-decoration:none;cursor:pointer}
+.vback{background:var(--sun);color:#fff}
+.vback svg{width:18px;height:18px}
+.vopen{background:#ffffff14;color:var(--paper)}
+.vhost{flex:1;min-width:0;color:var(--mist);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.vhint{flex:none;font-size:13px;color:var(--mist);text-align:center;padding:6px 12px;background:#ffffff08;transition:opacity .4s}
+.vhint.off{opacity:0;pointer-events:none;height:0;padding:0}
+#view iframe{flex:1;width:100%;border:0;background:#fff}
+</style>
+</head>
+<body>
+<button type="button" class="back" id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" class="tux" id="tuxBtn" aria-label="About Topler"><img src="tux.png" alt=""></button>
+<main>
+  <div class="sun" title="Topler home"><span>Topler</span></div>
+  <h1>Topler search</h1>
+  <form id="f" role="search">
+    <div class="box">
+      <input id="q" name="q" type="search" placeholder="Search privately" autocomplete="off" enterkeyhint="search" aria-label="Search">
+      <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg></button>
+    </div>
+    <div class="cats" id="cats"></div>
+  </form>
+  <nav class="recent" id="recent" aria-label="Recent searches"></nav>
+  <section id="results" aria-live="polite"></section>
+</main>
+
+<footer>
+  <span>Topler · powered by SearXNG</span>
+  <button type="button" id="openSet">Settings</button>
+</footer>
+
+<div id="view" role="dialog" aria-label="Website">
+  <div class="vbar">
+    <button type="button" class="vback" id="vback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Topler</button>
+    <span class="vhost" id="vhost"></span>
+    <a class="vopen" id="vopen" href="#" target="_blank" rel="noreferrer">Open &#8599;</a>
+  </div>
+  <div class="vhint" id="vhint">Page stays blank? Some sites don't allow being shown inside Topler. Tap Open.</div>
+</div>
+
+<div id="load" aria-live="polite"><div><div class="rise"></div><div class="lt">Topler</div><div class="lq" id="lq"></div><a class="ljump" id="ljump" href="#" rel="noreferrer" hidden>Open this search on SearXNG now</a></div></div>
+
+<dialog id="set">
+  <h2>Settings</h2>
+  <p>Every search goes to your Linux server running SearXNG. If it can't answer, Topler offers a link to a public SearXNG site.</p>
+  <label for="custom">Linux server</label>
+  <input id="custom" type="url" placeholder="https://topler-linux-server.onrender.com" inputmode="url">
+  <label for="inst">Fallback SearXNG site</label>
+  <select id="inst"></select>
+  <label for="pair">Laptop pairing code (optional)</label>
+  <input id="pair" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="topler-…:…">
+  <p class="lapstat" id="lapstat"></p>
+  <label for="keep">Recent searches</label>
+  <select id="keep"><option value="1">Remember on this device</option><option value="0">Don't remember</option></select>
+  <div class="row"><button type="button" id="clear">Clear recent</button><button type="button" class="go" id="save">Save</button></div>
+</dialog>
+
+<dialog id="about" class="about">
+  <h2>About Topler</h2>
+  <p>A private search page. Every search goes to your own Linux server running SearXNG; Topler itself stores nothing except recent searches on this device.</p>
+  <ul>
+    <li>Search results by <a href="https://docs.searxng.org">SearXNG</a> and its volunteer servers.</li>
+    <li>Tux originally by Larry Ewing with The GIMP; vector by Garrett LeSage, cleanup by IFo Hancroft (CC0).</li>
+    <li>With a laptop pairing code, sites that refuse to open inside Topler go through your own laptop (Cloudflare Tunnel).</li>
+    <li>Topler is a fan project, not affiliated with Linux, the Linux Foundation, Larry Ewing or SearXNG.</li>
+  </ul>
+  <div class="row"><button type="button" class="go" id="aboutClose">Close</button></div>
+</dialog>
+
+<script>
+{
+const LINUX="https://topler-linux-server.onrender.com";
+const INSTANCES=["https://baresearch.org","https://priv.au","https://search.hbubli.cc","https://anonsearch.win","https://search.incyberia.net"];
+const CATS=[["general","All"],["images","Images"],["news","News"],["videos","Videos"],["map","Maps"]];
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem("topler:"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+             set(k,v){try{localStorage.setItem("topler:"+k,JSON.stringify(v))}catch(e){}}};
+let cat="general", cur=null;
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe=u=>/^https?:\/\//i.test(u||"")?esc(u):"";
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}};
+const server=()=>(store.get("custom","")||LINUX).replace(/\/+$/,"");
+const fallback=()=>store.get("inst",INSTANCES[0]).replace(/\/+$/,"");
+const direct=q=>fallback()+"/search?q="+encodeURIComponent(q)+"&categories="+cat;
+const absu=(u,b)=>{try{return u?new URL(u,b).href:""}catch(e){return ""}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// Ways around blank pages without a proxy: official embed players, and sending known blockers to the viewer.
+function osmEmbed(x){
+  const b=x.boundingbox; if(!b||b.length<4||!x.latitude)return "";
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${b[2]},${b[0]},${b[3]},${b[1]}&layer=mapnik&marker=${x.latitude},${x.longitude}`;
+}
+function embedFor(u){
+  let m;
+  if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/))return `https://www.youtube-nocookie.com/embed/${m[1]}`;
+  if(m=u.match(/vimeo\.com\/(\d+)/))return `https://player.vimeo.com/video/${m[1]}`;
+  if(m=u.match(/dailymotion\.com\/video\/([a-z0-9]+)/i))return `https://www.dailymotion.com/embed/video/${m[1]}`;
+  if(m=u.match(/open\.spotify\.com\/(track|album|playlist|episode|show|artist)\/(\w+)/))return `https://open.spotify.com/embed/${m[1]}/${m[2]}`;
+  return "";
+}
+const BLOCKERS=/(^|\.)(google\.[a-z.]+|youtube\.com|facebook\.com|instagram\.com|x\.com|twitter\.com|threads\.net|tiktok\.com|linkedin\.com|reddit\.com|github\.com|amazon\.[a-z.]+|ebay\.[a-z.]+|microsoft\.com|apple\.com|paypal\.com|netflix\.com|twitch\.tv|discord\.com|whatsapp\.com|stackoverflow\.com)$/i;
+const blocked=u=>BLOCKERS.test(host(u));
+// Big app sites run on their own scripts and won't work through the laptop either: always open them outside.
+const APPS=/(^|\.)(google\.[a-z.]+|youtube\.com|facebook\.com|instagram\.com|x\.com|twitter\.com|threads\.net|tiktok\.com|netflix\.com|paypal\.com|discord\.com|whatsapp\.com|twitch\.tv)$/i;
+const isApp=u=>APPS.test(host(u));
+
+// Laptop proxy (optional). Pairing code "topic:key" from the laptop's install.sh.
+// The laptop posts its tunnel address to ntfy.sh, signed with the key; unsigned or wrong addresses are ignored.
+let lap=null, lapPending=null;
+const pairing=()=>{const c=store.get("pair","");const i=c.indexOf(":");return i>0?{topic:c.slice(0,i),key:c.slice(i+1)}:null};
+async function hmacHex(key,msg){
+  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(key),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const s=await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(msg));
+  return [...new Uint8Array(s)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function laptop(){
+  const p=pairing(); if(!p){lap=null;return Promise.resolve(null)}
+  if(lap&&lap.exp>Date.now())return Promise.resolve(lap);
+  if(lapPending)return lapPending;
+  lapPending=(async()=>{
+    try{
+      const r=await fetch(`https://ntfy.sh/${encodeURIComponent(p.topic)}/json?poll=1&since=latest`,{signal:AbortSignal.timeout(6000)});
+      const lines=(await r.text()).trim().split("\n").filter(Boolean);
+      const last=lines.length?JSON.parse(lines[lines.length-1]):{};
+      const [url,sig]=String(last.message||"").split(" ");
+      if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url||"")||!sig||sig!==await hmacHex(p.key,url)){lap=null;return null}
+      const s=await fetch(url+"/session",{method:"POST",body:p.key,signal:AbortSignal.timeout(8000)});
+      if(!s.ok){lap=null;return null}
+      const {session}=await s.json();
+      lap={base:url,session,exp:Date.now()+20*60000}; return lap;
+    }catch(e){lap=null;return null}
+    finally{lapPending=null}
+  })();
+  return lapPending;
+}
+const viaLaptop=u=>lap&&lap.exp>Date.now()?`${lap.base}/s/${lap.session}/?u=${encodeURIComponent(u)}`:"";
+
+function drawCats(){
+  $("#cats").innerHTML=CATS.map(([k,l])=>`<button type="button" data-c="${k}" aria-pressed="${k===cat}">${l}</button>`).join("");
+}
+function drawRecent(){
+  const r=store.get("keep","1")==="1"?store.get("recent",[]):[];
+  $("#recent").innerHTML=r.map(q=>`<a href="#" data-q="${esc(q)}">${esc(q)}</a>`).join("");
+}
+function card(r){
+  const u=safe(r.url); if(!u)return "";
+  const th=safe(r.thumb);
+  return `<a class="r${th?" t":""}" href="${u}" data-embed="${safe(r.embed)}" rel="noreferrer"><div><div class="d">${esc(host(r.url))}</div><h3>${esc(r.title)}</h3>${r.content?`<p>${esc(r.content)}</p>`:""}</div>${th?`<img src="${th}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</a>`;
+}
+function tile(r){
+  const th=safe(r.thumb||r.image), u=safe(r.url||r.image); if(!th||!u)return "";
+  return `<a href="${u}" rel="noreferrer" title="${esc(r.title)}"><img src="${th}" alt="${esc(r.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>`;
+}
+function render(){
+  const box=$("#results");
+  if(cur.error){
+    box.innerHTML=`<div class="msg">Your Linux server didn't answer.<br><a href="${esc(direct(cur.q))}" rel="noreferrer">Open this search on SearXNG instead</a></div>`;
+    return;
+  }
+  if(!cur.items.length){box.innerHTML=`<div class="msg">No results for “${esc(cur.q)}”.</div>`;return}
+  const body=cur.cat==="images"?`<div class="grid">${cur.items.map(tile).join("")}</div>`:cur.items.map(card).join("");
+  box.innerHTML=`<div class="src">Results from your Linux server<span id="lapdot">${lap?" · laptop online":""}</span></div>${body}${cur.done?"":`<button type="button" class="more" id="more">More results</button>`}`;
+}
+// Ask the Linux server directly. A sleeping server may need a few tries to wake up.
+async function fetchPage(q,c,page,onWait){
+  const base=server(), u=`${base}/search?q=${encodeURIComponent(q)}&categories=${c}&pageno=${page}&format=json`;
+  for(let a=0;a<6;a++){
+    try{
+      const r=await fetch(u,{signal:AbortSignal.timeout(20000)});
+      if(r.ok&&(r.headers.get("content-type")||"").includes("json")){
+        const d=await r.json();
+        return {instance:base,results:(d.results||[]).filter(x=>x.url).map(x=>({url:x.url,title:x.title||x.url,content:x.content||"",
+          thumb:absu(x.thumbnail_src||x.thumbnail||(c==="images"?x.img_src:""),base),image:absu(x.img_src,base),embed:x.iframe_src||osmEmbed(x)}))};
+      }
+    }catch(e){}
+    if(onWait)onWait(a);
+    await sleep(5000);
+  }
+  throw new Error("Linux server did not answer");
+}
+async function go(q,push=true){
+  q=(q||"").trim(); if(!q){$("#q").focus();return}
+  $("#q").value=q; $("#q").blur();
+  if(store.get("keep","1")==="1"){store.set("recent",[q,...store.get("recent",[]).filter(x=>x!==q)].slice(0,6))}
+  if(push)history.pushState({topler:1},"","?q="+encodeURIComponent(q)+"&cat="+cat);
+  $("#lq").textContent=q; $("#load").classList.add("on");
+  const jump=$("#ljump"); jump.href=direct(q); jump.hidden=true;
+  const jt=setTimeout(()=>{jump.hidden=false},1500);
+  const t0=Date.now();
+  cur={q,cat,page:1,items:[],instance:"",done:false,error:false};
+  try{const d=await fetchPage(q,cat,1,a=>{$("#lq").textContent=`Waking up the Linux server… (${a+1}/6)`});cur.items=d.results;cur.instance=d.instance;cur.done=d.results.length<5}
+  catch(e){cur.error=true}
+  await sleep(Math.max(0,650-(Date.now()-t0)));
+  clearTimeout(jt); jump.hidden=true;
+  document.body.classList.add("res"); render();
+  laptop().then(l=>{const d=$("#lapdot");if(d)d.textContent=l?" · laptop online":""});
+  $("#load").classList.remove("on"); scrollTo(0,0);
+}
+async function more(){
+  const b=$("#more"); if(!b)return; b.disabled=true; b.textContent="Loading…";
+  try{const d=await fetchPage(cur.q,cur.cat,cur.page+1);cur.page++;
+    const seen=new Set(cur.items.map(r=>r.url));const add=d.results.filter(r=>!seen.has(r.url));
+    cur.items.push(...add);cur.done=!add.length}
+  catch(e){cur.done=true}
+  render();
+}
+function home(push=true){
+  document.body.classList.remove("res"); $("#results").innerHTML=""; $("#q").value=""; cur=null;
+  if(push)history.pushState({topler:1},"",location.pathname); drawRecent();
+}
+function fromURL(){
+  const p=new URLSearchParams(location.search), q=p.get("q"), c=p.get("cat");
+  if(CATS.some(([k])=>k===c))cat=c; drawCats();
+  if(q)go(q,false); else home(false);
+}
+
+$("#cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;drawCats();if($("#q").value.trim())go($("#q").value)});
+$("#f").addEventListener("submit",e=>{e.preventDefault();go($("#q").value)});
+$("#recent").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;e.preventDefault();go(a.dataset.q)});
+$("#results").addEventListener("click",e=>{
+  if(e.target.closest("#more")){more();return}
+  const a=e.target.closest("a[href^='http']"); if(!a||a.closest(".msg"))return;
+  e.preventDefault();
+  const emb=a.dataset.embed||embedFor(a.href);
+  if(emb){openView(emb,true,a.href);return}
+  if(isApp(a.href)){window.open(a.href,"_blank","noreferrer");return}
+  const v=viaLaptop(a.href);
+  if(v)openView(v,true,a.href,true);
+  else if(blocked(a.href))window.open(a.href,"_blank","noreferrer");
+  else openView(a.href,true);
+});
+// Site viewer: shows the website inside Topler with a bar to come back.
+let hintT;
+function openView(url,push,orig,proxied){
+  orig=orig||url;
+  $("#vhost").textContent=host(orig)+(proxied?" · laptop":""); $("#vopen").href=orig;
+  // A fresh frame each time, so the website never adds steps to Topler's back history.
+  const old=$("#view iframe"); if(old)old.remove();
+  const f=document.createElement("iframe"); f.title="Website"; f.referrerPolicy="no-referrer";
+  f.allow="autoplay; fullscreen; encrypted-media; picture-in-picture"; f.allowFullscreen=true;
+  if(proxied)f.sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox";
+  f.src=url;
+  $("#view").appendChild(f); $("#view").classList.add("on");
+  const h=$("#vhint"); h.classList.toggle("off",url!==orig); clearTimeout(hintT); hintT=setTimeout(()=>h.classList.add("off"),7000);
+  if(push)history.pushState({topler:1,view:url,orig,proxied:!!proxied},"",location.pathname+location.search+"#view");
+}
+function closeView(){ $("#view").classList.remove("on"); const f=$("#view iframe"); if(f)f.remove(); }
+$("#vback").addEventListener("click",()=>{if(history.state&&history.state.view)history.back();else closeView()});
+$(".sun").addEventListener("click",()=>{if(document.body.classList.contains("res"))home()});
+// Back: step back through Topler's own history, or go home if there is none.
+$("#backBtn").addEventListener("click",()=>{if(history.state&&history.state.topler)history.back();else home()});
+window.addEventListener("popstate",e=>{
+  if(e.state&&e.state.view){openView(e.state.view,false,e.state.orig,e.state.proxied);return}
+  if($("#view").classList.contains("on")){closeView();return}
+  fromURL();
+});
+window.addEventListener("pageshow",()=>$("#load").classList.remove("on"));
+// The laptop proxy tells Topler which page is showing, so the bar and Open button follow your clicks.
+window.addEventListener("message",e=>{
+  if(!lap||e.origin!==lap.base||!e.data||e.data.topler!=="page")return;
+  const u=String(e.data.url||""); if(!/^https?:\/\//.test(u))return;
+  $("#vhost").textContent=host(u)+" · laptop"; $("#vopen").href=u;
+});
+
+$("#inst").innerHTML=INSTANCES.map(u=>`<option value="${u}">${u.replace("https://","")}</option>`).join("");
+$("#openSet").addEventListener("click",()=>{
+  $("#inst").value=store.get("inst",INSTANCES[0]);$("#custom").value=store.get("custom","")||LINUX;$("#keep").value=store.get("keep","1");
+  $("#pair").value=store.get("pair","");
+  const st=$("#lapstat"); st.textContent=pairing()?"Checking your laptop…":"Not paired. Run install.sh on your laptop to get a code.";
+  if(pairing())laptop().then(l=>{st.textContent=l?"Laptop online: sites open through it.":"Laptop offline (or the code is wrong). Topler works without it."});
+  $("#set").showModal();
+});
+$("#save").addEventListener("click",()=>{
+  const c=$("#custom").value.trim();
+  store.set("inst",$("#inst").value);store.set("custom",/^https:\/\/[^\s]+$/.test(c)&&c!==LINUX?c:"");store.set("keep",$("#keep").value);
+  if($("#keep").value==="0")store.set("recent",[]);
+  const pc=$("#pair").value.trim();
+  if(pc!==store.get("pair","")){store.set("pair",/^[\w-]+:[A-Za-z0-9]{16,}$/.test(pc)?pc:"");lap=null;laptop()}
+  drawRecent();$("#set").close();
+});
+$("#clear").addEventListener("click",()=>{store.set("recent",[]);drawRecent()});
+$("#tuxBtn").addEventListener("click",()=>$("#about").showModal());
+$("#aboutClose").addEventListener("click",()=>$("#about").close());
+
+drawRecent(); fromURL(); laptop();
+}
+</script>
+</body>
+</html>

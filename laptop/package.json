@@ -1,0 +1,9 @@
+{
+  "name": "topler-laptop",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Topler's laptop proxy: opens sites inside Topler that normally refuse it, through a Cloudflare tunnel",
+  "scripts": { "start": "node proxy.js" },
+  "license": "MIT"
+}
